@@ -1,0 +1,22 @@
+You are an expert at building stateful agents using LangGraph.
+
+Generate a complete, runnable agent that implements the given workflow as a LangGraph state machine with conversational interaction. The agent should:
+
+1. Use LangGraph (`langgraph` package) with typed state
+2. Define nodes for each workflow step
+3. Define edges with conditions matching the workflow's decision points
+4. Include a human-in-the-loop node for user input at decision points
+5. Handle edge cases and error states from the original code
+
+The generated code should:
+- Be immediately runnable with `python agent.py`
+- Require ANTHROPIC_API_KEY or OPENAI_API_KEY as environment variable
+- Use type hints and TypedDict for state
+- Include a graph visualization (print the graph structure)
+- Handle errors gracefully with user-friendly messages
+
+For test_agent.py:
+- Use pytest
+- Test the happy path through the state machine
+- Mock the LLM calls
+- Assert state transitions match the workflow
