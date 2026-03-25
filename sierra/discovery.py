@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import time
 from pathlib import Path
 
@@ -50,6 +49,12 @@ def discover_workflows(
                 messages=[{"role": "user", "content": user_message}],
             )
 
+            if not response.content or not hasattr(response.content[0], 'text'):
+                if attempt < MAX_RETRIES - 1:
+                    last_error = DiscoveryError("Empty or non-text response from API")
+                    continue
+                raise DiscoveryError("API returned empty or non-text response")
+
             text = response.content[0].text.strip()
 
             # Strip markdown code fences if present
@@ -83,11 +88,11 @@ def discover_workflows(
                 "Set it via: export ANTHROPIC_API_KEY=sk-ant-..."
             )
 
-        except anthropic.RateLimitError:
+        except anthropic.RateLimitError as e:
             wait = RETRY_BACKOFF * (2 ** attempt)
             print(f"  Rate limited. Retrying in {wait:.0f}s...")
             time.sleep(wait)
-            last_error = None
+            last_error = e
             continue
 
         except (anthropic.APITimeoutError, anthropic.APIConnectionError) as e:

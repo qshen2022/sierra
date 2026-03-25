@@ -21,6 +21,7 @@ from . import __version__
     help="Agent framework for code generation",
 )
 @click.option("--model", type=str, default="claude-sonnet-4-20250514", help="Claude model to use")
+@click.option("--app-url", type=str, default=None, help="Running app URL for real integration (e.g. http://localhost:3000)")
 @click.version_option(version=__version__)
 def main(
     repo_path: str,
@@ -29,6 +30,7 @@ def main(
     generate: bool,
     framework: str,
     model: str,
+    app_url: str | None,
 ) -> None:
     """Discover business workflows in a source code repository."""
     from .discovery import AuthError, ContextTooLongError, DiscoveryError, discover_workflows
@@ -109,20 +111,25 @@ def main(
 
     # Optional: Generate agent code
     if generate and result.workflows:
-        _run_generation(result, selected, framework, model, output)
+        _run_generation(result, selected, framework, model, output, app_url)
 
 
-def _run_generation(result, files, framework, model, output_dir):
+def _run_generation(result, files, framework, model, output_dir, app_url=None):
     """Run agent code generation for discovered workflows."""
     from .generator import generate_agent, write_agent_output
 
     click.echo()
-    click.echo(f"Generating agent code (framework: {framework})...")
+    mode = "live integration" if app_url else "standalone mock"
+    click.echo(f"Generating agent code (framework: {framework}, mode: {mode})...")
+    if app_url:
+        click.echo(f"  App URL: {app_url}")
 
     for i, wf in enumerate(result.workflows, 1):
         click.echo(f"  Generating agent for: {wf.name}...")
         try:
-            agent_files = generate_agent(wf, files, framework=framework, model=model)
+            agent_files = generate_agent(
+                wf, files, framework=framework, model=model, app_url=app_url,
+            )
             out_path = write_agent_output(agent_files, wf.name, output_dir)
             click.echo(f"  Written to: {out_path}")
         except Exception as e:

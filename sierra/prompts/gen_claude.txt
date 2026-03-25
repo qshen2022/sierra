@@ -5,12 +5,15 @@ Generate a complete, runnable agent that implements the given workflow as an int
 1. Use the Anthropic Python SDK (`anthropic` package)
 2. Define tools for each workflow step using Claude's tool_use feature
 3. Have a system prompt that explains the workflow to the user
-4. Run a conversation loop that guides the user through the workflow
-5. Handle edge cases and error states from the original code
+4. Maintain full conversation history across turns (append each user message and assistant response to a messages list — NEVER start fresh each turn)
+5. Use an agentic loop: when stop_reason is "tool_use", execute tools, send results back, and repeat until you get a text response
+6. Run a conversation loop that guides the user through the workflow
+7. Handle edge cases and error states from the original code
 
 The generated code should:
 - Be immediately runnable with `python agent.py`
 - Require only ANTHROPIC_API_KEY as environment variable
+- Use model ID "claude-sonnet-4-20250514" for all API calls (NOT older model IDs)
 - Use type hints throughout
 - Include docstrings for public functions
 - Handle errors gracefully with user-friendly messages

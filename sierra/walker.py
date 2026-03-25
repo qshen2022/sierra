@@ -34,9 +34,10 @@ SKIP_FILENAMES: set[str] = {
     "README.md", "CHANGELOG.md", "LICENSE",
 }
 
-TEST_PATTERNS: tuple[str, ...] = (
-    "test_", "_test.", ".test.", ".spec.", "__tests__",
-    "tests/", "test/", "spec/",
+TEST_DIR_NAMES: set[str] = {"tests", "test", "spec", "__tests__", "e2e", "cypress"}
+
+TEST_FILE_PATTERNS: tuple[str, ...] = (
+    "test_", "_test.", ".test.", ".spec.",
 )
 
 CONFIG_PATTERNS: tuple[str, ...] = (
@@ -53,6 +54,7 @@ CONFIG_PATTERNS: tuple[str, ...] = (
 )
 
 TOKEN_BUDGET = 180_000  # Leave room for system prompt + output
+MAX_FILE_SIZE = 1_000_000  # 1MB per file — skip larger files
 
 
 @dataclass
@@ -64,9 +66,19 @@ class SourceFile:
 
 def _is_test_or_config(rel_path: str) -> bool:
     lower = rel_path.lower()
-    for pattern in TEST_PATTERNS:
-        if pattern in lower:
+    parts = lower.replace("\\", "/").split("/")
+
+    # Check if any directory segment is a test directory
+    for part in parts[:-1]:  # exclude filename
+        if part in TEST_DIR_NAMES:
             return True
+
+    # Check if the filename matches test patterns
+    filename = parts[-1] if parts else ""
+    for pattern in TEST_FILE_PATTERNS:
+        if pattern in filename:
+            return True
+
     for pattern in CONFIG_PATTERNS:
         if pattern in lower:
             return True
@@ -106,6 +118,16 @@ def enumerate_files(repo_path: str, focus: str | None = None) -> list[SourceFile
                 continue
 
             rel_path = str(filepath.relative_to(root))
+
+            # Skip large files and symlinks
+            try:
+                if filepath.is_symlink():
+                    continue
+                if filepath.stat().st_size > MAX_FILE_SIZE:
+                    warnings.append(f"Skipped (>1MB): {rel_path}")
+                    continue
+            except OSError:
+                continue
 
             try:
                 content = filepath.read_text(encoding="utf-8", errors="ignore")

@@ -12,15 +12,8 @@ from .validator import CitationStatus
 def _escape_mermaid(text: str) -> str:
     """Escape special characters for Mermaid node labels."""
     text = text.replace('"', "'")
-    text = text.replace("{", "")
-    text = text.replace("}", "")
     text = re.sub(r'[\[\](){}|<>]', '_', text)
     return text
-
-
-def _make_node_id(text: str) -> str:
-    """Create a valid Mermaid node ID from text."""
-    return re.sub(r'[^a-zA-Z0-9_]', '_', text).strip('_')[:40]
 
 
 def workflow_to_mermaid(workflow: Workflow) -> str:

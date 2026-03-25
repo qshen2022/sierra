@@ -49,7 +49,16 @@ def validate_citations(
 
 def _check_citation(root: Path, file_path: str, line_num: int) -> CitationStatus:
     """Check if a single file:line citation is valid."""
-    full_path = root / file_path
+    full_path = (root / file_path).resolve()
+
+    # Prevent path traversal — reject paths that escape repo root
+    if not str(full_path).startswith(str(root.resolve())):
+        return CitationStatus(
+            file=file_path,
+            line=line_num,
+            status="unverified",
+            detail=f"Path traversal detected: {file_path}",
+        )
 
     if not full_path.exists():
         return CitationStatus(
